@@ -3,18 +3,16 @@ import math
 import os
 import requests
 
-# 自動讀取步驟 1 在 GitHub Secrets 設定的金鑰與頻道名稱
+# 自動讀取 GitHub Secrets 設定的金鑰與頻道名稱（無需手動修改）
 API_KEY = os.environ["CWA_API_KEY"]
 NTFY_TOPIC = os.environ["NTFY_TOPIC"]
 TEST_MODE = os.environ.get("TEST_MODE", "false").lower() == "true"
 
-# 個人化位置與告警門檻設定（預設為苗栗縣，可依需求修改）
-MY_COUNTY = "苗栗縣"
-MY_LAT = 24.6865
-MY_LON = 120.8797
-MIN_LOCAL_INTENSITY = 3      # 所在縣市實測震度 >= 3 級就通知
-MAX_DISTANCE_KM = 50.0       # 震央距離你 <= 50 公里
-MIN_NEARBY_MAGNITUDE = 3.5   # 且規模 >= 3.5 才通知
+# 個人化位置與告警門檻設定（花蓮縣、規模 1.0 以上）
+MY_COUNTY = "花蓮縣"
+MY_LAT = 23.9911          # 花蓮縣基準緯度
+MY_LON = 121.6112         # 花蓮縣基準經度
+MIN_MAGNITUDE = 1.0       # 芮氏規模門檻 >= 1.0
 
 STATE_FILE = "seen_eq.json"
 ENDPOINTS = {
@@ -97,13 +95,13 @@ def main():
         dist_km = calc_distance_km(MY_LAT, MY_LON, eq_lat, eq_lon)
         local_int_str, local_int_val = get_local_intensity(latest_eq, MY_COUNTY)
 
-        # 手動測試模式：抓取最新一筆地震報告發送測試通知
+        # 手動測試模式
         if TEST_MODE and category == "顯著有感":
             test_msg = (
-                f"GitHub 雲端連線測試成功！\n"
+                f"花蓮縣監控規則測試成功！\n"
                 f"最新報告時間：{origin_time}\n"
                 f"規模 {mag}｜{location}\n"
-                f"距離{MY_COUNTY}座標：{dist_km:.1f} 公里"
+                f"{MY_COUNTY}震度：{local_int_str}"
             )
             send_mobile_push("✅ 地震系統連線測試成功", test_msg)
             print(">>> 測試推播已發送至手機！")
@@ -115,22 +113,14 @@ def main():
 
         seen_ids.append(eq_no)
         updated = True
-        print(f"新地震 [{origin_time}] 規模:{mag} | 距你:{dist_km:.1f}km | {MY_COUNTY}震度:{local_int_str}")
+        print(f"新地震 [{origin_time}] 規模:{mag} | {MY_COUNTY}震度:{local_int_str} | {location}")
 
-        if (local_int_val >= MIN_LOCAL_INTENSITY) or (dist_km <= MAX_DISTANCE_KM and mag >= MIN_NEARBY_MAGNITUDE):
+        # 觸發條件：規模 >= 1.0，且「震央位於花蓮縣」或「花蓮縣實測震度 >= 1級」
+        is_hualien_epicenter = MY_COUNTY in location
+        is_hualien_felt = local_int_val >= 1.0
+
+        if (mag >= MIN_MAGNITUDE) and (is_hualien_epicenter or is_hualien_felt):
             alert_msg = (
                 f"{MY_COUNTY}震度：{local_int_str}\n"
-                f"距離位置：{dist_km:.1f} 公里\n"
                 f"芮氏規模：{mag}（深度 {depth} km）\n"
-                f"震央位置：{location}\n"
-                f"發生時間：{origin_time}"
-            )
-            send_mobile_push(f"⚠️ 個人地震告警（{MY_COUNTY} {local_int_str}）", alert_msg)
-            print(">>> 符合個人條件，已發送手機推播！")
-
-    if updated:
-        save_seen_ids(seen_ids)
-
-
-if __name__ == "__main__":
-    main()
+                f"震
