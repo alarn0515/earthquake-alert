@@ -3,16 +3,14 @@ import math
 import os
 import requests
 
-# 自動讀取 GitHub Secrets 設定的金鑰與頻道名稱
 API_KEY = os.environ["CWA_API_KEY"]
 NTFY_TOPIC = os.environ["NTFY_TOPIC"]
 TEST_MODE = os.environ.get("TEST_MODE", "false").lower() == "true"
 
-# 個人化位置與告警門檻設定（花蓮縣、規模 1.0 以上）
 MY_COUNTY = "花蓮縣"
-MY_LAT = 23.9911          # 花蓮縣基準緯度
-MY_LON = 121.6112         # 花蓮縣基準經度
-MIN_MAGNITUDE = 1.0       # 芮氏規模門檻 >= 1.0
+MY_LAT = 23.9911
+MY_LON = 121.6112
+MIN_MAGNITUDE = 1.0
 
 STATE_FILE = "seen_eq.json"
 ENDPOINTS = {
@@ -95,7 +93,42 @@ def main():
         dist_km = calc_distance_km(MY_LAT, MY_LON, eq_lat, eq_lon)
         local_int_str, local_int_val = get_local_intensity(latest_eq, MY_COUNTY)
 
-        # 手動測試模式
         if TEST_MODE and category == "顯著有感":
-            test_msg = (
-                f"花蓮縣監控規則測試成功
+            test_lines = [
+                "花蓮縣監控規則測試成功",
+                f"最新報告時間: {origin_time}",
+                f"規模 {mag} | {location}",
+                f"{MY_COUNTY}震度: {local_int_str}",
+            ]
+            send_mobile_push("地震系統連線測試成功", "\n".join(test_lines))
+            print(">>> 測試推播已發送至手機")
+            return
+
+        if eq_no in seen_ids:
+            print(f"[{category}] 編號 {eq_no} 已檢查過，跳過。")
+            continue
+
+        seen_ids.append(eq_no)
+        updated = True
+        print(f"新地震 [{origin_time}] 規模:{mag} | {MY_COUNTY}震度:{local_int_str} | {location}")
+
+        is_hualien_epicenter = MY_COUNTY in location
+        is_hualien_felt = local_int_val >= 1.0
+
+        if (mag >= MIN_MAGNITUDE) and (is_hualien_epicenter or is_hualien_felt):
+            alert_lines = [
+                f"{MY_COUNTY}震度: {local_int_str}",
+                f"芮氏規模: {mag} (深度 {depth} km)",
+                f"震央位置: {location}",
+                f"距離花蓮市區: {dist_km:.1f} 公里",
+                f"發生時間: {origin_time}",
+            ]
+            send_mobile_push(f"花蓮地震告警 (規模 {mag} | {local_int_str})", "\n".join(alert_lines))
+            print(">>> 符合花蓮縣規模 >= 1.0 條件，已發送手機推播")
+
+    if updated:
+        save_seen_ids(seen_ids)
+
+
+if __name__ == "__main__":
+    main()
