@@ -31,8 +31,8 @@ jobs:
 
       - name: 執行地震檢查腳本
         env:
-          CWA_API_KEY: ${{CWA-6952012A-46CC-43EC-AA93-E7373803EF31 }}
-          NTFY_TOPIC: ${{ tw_eq_alert_shihhan_9527 }}
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TEST_MODE: ${{ github.event.inputs.test_mode || 'false' }}
         run: python monitor.py
 
