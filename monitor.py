@@ -3,12 +3,12 @@ import math
 import os
 import requests
 
-# 從 GitHub Secrets 讀取金鑰與測試開關
-API_KEY = os.environ["CWA-6952012A-46CC-43EC-AA93-E7373803EF31"]
-NTFY_TOPIC = os.environ["tw_eq_alert_shihhan_9527"]
+# 自動讀取步驟 1 在 GitHub Secrets 設定的金鑰與頻道名稱
+API_KEY = os.environ["CWA_API_KEY"]
+NTFY_TOPIC = os.environ["NTFY_TOPIC"]
 TEST_MODE = os.environ.get("TEST_MODE", "false").lower() == "true"
 
-# 個人化位置與告警門檻設定（可依需求修改座標與震度）
+# 個人化位置與告警門檻設定（預設為苗栗縣，可依需求修改）
 MY_COUNTY = "苗栗縣"
 MY_LAT = 24.6865
 MY_LON = 120.8797
@@ -59,7 +59,7 @@ def get_local_intensity(eq_record: dict, target_county: str) -> tuple[str, float
 
 def send_mobile_push(title: str, message: str):
     res = requests.post(
-        f"https://ntfy.sh/{tw_eq_alert_shihhan_9527}",
+        f"https://ntfy.sh/{NTFY_TOPIC}",
         data=message.encode("utf-8"),
         headers={
             "Title": title.encode("utf-8"),
