@@ -3,7 +3,7 @@ import math
 import os
 import requests
 
-# 自動讀取 GitHub Secrets 設定的金鑰與頻道名稱（無需手動修改）
+# 自動讀取 GitHub Secrets 設定的金鑰與頻道名稱
 API_KEY = os.environ["CWA_API_KEY"]
 NTFY_TOPIC = os.environ["NTFY_TOPIC"]
 TEST_MODE = os.environ.get("TEST_MODE", "false").lower() == "true"
@@ -98,29 +98,4 @@ def main():
         # 手動測試模式
         if TEST_MODE and category == "顯著有感":
             test_msg = (
-                f"花蓮縣監控規則測試成功！\n"
-                f"最新報告時間：{origin_time}\n"
-                f"規模 {mag}｜{location}\n"
-                f"{MY_COUNTY}震度：{local_int_str}"
-            )
-            send_mobile_push("✅ 地震系統連線測試成功", test_msg)
-            print(">>> 測試推播已發送至手機！")
-            return
-
-        if eq_no in seen_ids:
-            print(f"[{category}] 編號 {eq_no} 已檢查過，跳過。")
-            continue
-
-        seen_ids.append(eq_no)
-        updated = True
-        print(f"新地震 [{origin_time}] 規模:{mag} | {MY_COUNTY}震度:{local_int_str} | {location}")
-
-        # 觸發條件：規模 >= 1.0，且「震央位於花蓮縣」或「花蓮縣實測震度 >= 1級」
-        is_hualien_epicenter = MY_COUNTY in location
-        is_hualien_felt = local_int_val >= 1.0
-
-        if (mag >= MIN_MAGNITUDE) and (is_hualien_epicenter or is_hualien_felt):
-            alert_msg = (
-                f"{MY_COUNTY}震度：{local_int_str}\n"
-                f"芮氏規模：{mag}（深度 {depth} km）\n"
-                f"震
+                f"花蓮縣監控規則測試成功
