@@ -1,0 +1,44 @@
+name: Earthquake Alert Monitor
+
+on:
+  schedule:
+    # 每 5 分鐘自動執行一次
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_mode:
+        description: "是否開啟手機連線測試（輸入 true 立刻發送測試通知）"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+jobs:
+  check-earthquake:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 簽出程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Python 環境
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安裝相依套件
+        run: pip install requests
+
+      - name: 執行地震檢查腳本
+        env:
+          CWA_API_KEY: ${{CWA-6952012A-46CC-43EC-AA93-E7373803EF31 }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST_MODE: ${{ github.event.inputs.test_mode || 'false' }}
+        run: python monitor.py
+
+      - name: 儲存已檢查的地震編號紀錄
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add seen_eq.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update seen_eq.json" && git push)
